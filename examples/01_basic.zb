@@ -1,0 +1,16 @@
+SHURU
+
+    RAKHO INT x = 12;
+    RAKHO INT y = 5;
+    RAKHO FLOAT ratio = x / y;
+    RAKHO BOOL is_greater = x > y AND ratio >= 2.0;
+    RAKHO CHAR grade = 'A';
+    RAKHO STRING label = "ZUBAAN Basic Demo";
+
+    DIKHAO label;
+    DIKHAO x + y * 2;
+    DIKHAO ratio;
+    DIKHAO is_greater;
+    DIKHAO grade;
+
+KHATAM

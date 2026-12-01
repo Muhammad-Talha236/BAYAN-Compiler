@@ -1,0 +1,55 @@
+KAAM INT compute_bonus(INT attendance)
+    AGAR (attendance >= 90)
+        WAPAS 5;
+    WARNA
+        AGAR (attendance >= 75)
+            WAPAS 2;
+        WARNA
+            WAPAS 0;
+        KHATAM
+    KHATAM
+KHATAM
+
+KAAM CHAR assign_grade(INT score)
+    RAKHO INT bucket = 0;
+
+    AGAR (score >= 85)
+        bucket = 1;
+    WARNA
+        AGAR (score >= 70)
+            bucket = 2;
+        WARNA
+            bucket = 3;
+        KHATAM
+    KHATAM
+
+    CHUNO (bucket)
+        HALAT 1:
+            WAPAS 'A';
+        HALAT 2:
+            WAPAS 'B';
+        BAQI:
+            WAPAS 'C';
+    KHATAM
+KHATAM
+
+SHURU
+
+    RAKHO INT student = 1;
+    RAKHO INT base_score = 72;
+    RAKHO INT attendance = 80;
+
+    JABTAK (student <= 3)
+        RAKHO INT final_score = base_score + compute_bonus(attendance);
+        RAKHO CHAR grade = assign_grade(final_score);
+
+        DIKHAO student;
+        DIKHAO final_score;
+        DIKHAO grade;
+
+        base_score += 10;
+        attendance += 10;
+        student += 1;
+    KHATAM
+
+KHATAM

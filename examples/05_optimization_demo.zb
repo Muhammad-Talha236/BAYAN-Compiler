@@ -1,0 +1,15 @@
+SHURU
+
+    RAKHO INT a = 10;
+    RAKHO INT b = 20;
+    RAKHO INT x = 5;
+
+    RAKHO INT sum1 = a + b;
+    RAKHO INT sum2 = a + b;
+    RAKHO INT simplified = (x * 1) + 0;
+    RAKHO INT doubled = simplified * 2;
+    RAKHO INT dead_calc = sum1 + sum2;
+
+    DIKHAO doubled;
+
+KHATAM
