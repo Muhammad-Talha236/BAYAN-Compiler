@@ -1,4 +1,4 @@
-"""Stack-based Virtual Machine for executing ZUBAAN bytecode."""
+"""Stack-based Virtual Machine for executing BAYAN bytecode."""
 
 from BAYAN.optimization.ir_utils import is_temporary
 
@@ -6,12 +6,12 @@ from .generator import Instruction
 
 
 class ZubaanRuntimeError(Exception):
-    """Raised when ZUBAAN bytecode execution encounters a runtime error."""
+    """Raised when BAYAN bytecode execution encounters a runtime error."""
     pass
 
 
 class ZubaanVM:
-    """Executes ZUBAAN stack-based bytecode instructions."""
+    """Executes BAYAN stack-based bytecode instructions."""
 
     def __init__(self, max_steps=100_000):
         self.max_steps = max_steps
@@ -77,6 +77,14 @@ class ZubaanVM:
                 val = self._pop()
                 self._require_bool(val, "NOT")
                 self.stack.append(not val)
+            elif opcode == "CAST_INT":
+                val = self._pop()
+                self._require_numeric(val, "CAST_INT")
+                self.stack.append(int(val))
+            elif opcode == "CAST_FLOAT":
+                val = self._pop()
+                self._require_numeric(val, "CAST_FLOAT")
+                self.stack.append(float(val))
             elif opcode in ("ADD", "SUB", "MUL", "DIV", "MOD"):
                 self._exec_arithmetic(opcode)
             elif opcode in ("AND", "OR"):
@@ -219,11 +227,11 @@ class ZubaanVM:
 
     def _coerce_for_type(self, value, target_type, name):
         if target_type == "INT":
-            if type(value) is not int:
+            if type(value) not in (int, float):
                 raise ZubaanRuntimeError(
                     f"Type mismatch: Cannot assign {type(value).__name__} to INT variable '{name}'."
                 )
-            return value
+            return int(value)
         if target_type == "FLOAT":
             if type(value) not in (int, float):
                 raise ZubaanRuntimeError(

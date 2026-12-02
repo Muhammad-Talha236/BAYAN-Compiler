@@ -53,6 +53,12 @@ class BinaryExpressionNode:
 
 
 @dataclass
+class CastNode:
+    target_type: str
+    expression: Any
+
+
+@dataclass
 class IfNode:
     condition: Any
     then_branch: List[Any] = field(default_factory=list)
@@ -63,6 +69,11 @@ class IfNode:
 class WhileNode:
     condition: Any
     body: List[Any] = field(default_factory=list)
+
+
+@dataclass
+class BreakNode:
+    pass
 
 
 @dataclass

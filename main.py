@@ -42,6 +42,10 @@ def main():
             / "hello.zb"
         )
 
+    if not source_path.is_file():
+        print(f"\nFILE ERROR:\nSource file not found: {source_path}")
+        return
+
     source_code = source_path.read_text(
         encoding="utf-8"
     )
@@ -55,7 +59,7 @@ def main():
         lexer = Lexer(source_code)
         tokens = lexer.tokenize()
 
-        print("\n========== ZUBAAN LEXER ==========\n")
+        print("\n========== BAYAN LEXER ==========\n")
 
         for token in tokens:
             print(token)
@@ -76,7 +80,7 @@ def main():
 
         parser = Parser(tokens)
 
-        print("\n========== ZUBAAN PARSER ==========\n")
+        print("\n========== BAYAN PARSER ==========\n")
 
         ast = parser.parse_program()
 
@@ -100,7 +104,7 @@ def main():
 
         analyzer = SemanticAnalyzer()
 
-        print("\n========== ZUBAAN SEMANTIC ANALYSIS ==========\n")
+        print("\n========== BAYAN SEMANTIC ANALYSIS ==========\n")
 
         symbol_table = analyzer.analyze(ast)
 
@@ -132,7 +136,7 @@ def main():
 
         generator = IntermediateCodeGenerator()
 
-        print("\n========== ZUBAAN INTERMEDIATE CODE ==========\n")
+        print("\n========== BAYAN INTERMEDIATE CODE ==========\n")
 
         intermediate_code = generator.generate(ast)
 
@@ -161,7 +165,7 @@ def main():
 
         optimizer = Optimizer()
 
-        print("\n========== ZUBAAN CODE OPTIMIZATION ==========\n")
+        print("\n========== BAYAN CODE OPTIMIZATION ==========\n")
 
         # Preserve original intermediate code.
         original_code = list(intermediate_code)
@@ -212,7 +216,7 @@ def main():
 
         codegen = BytecodeGenerator()
 
-        print("\n========== ZUBAAN TARGET BYTECODE ==========\n")
+        print("\n========== BAYAN TARGET BYTECODE ==========\n")
 
         bytecode = codegen.generate(optimized_code)
 
@@ -235,7 +239,7 @@ def main():
 
         vm = ZubaanVM()
 
-        print("\n========== ZUBAAN VM EXECUTION ==========\n")
+        print("\n========== BAYAN VM EXECUTION ==========\n")
 
         vm_output = vm.execute(bytecode)
 

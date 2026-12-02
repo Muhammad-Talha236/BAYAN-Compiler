@@ -1,55 +1,337 @@
-KAAM INT compute_bonus(INT attendance)
-    AGAR (attendance >= 90)
-        WAPAS 5;
-    WARNA
-        AGAR (attendance >= 75)
-            WAPAS 2;
-        WARNA
-            WAPAS 0;
-        KHATAM
-    KHATAM
-KHATAM
-
-KAAM CHAR assign_grade(INT score)
-    RAKHO INT bucket = 0;
-
-    AGAR (score >= 85)
-        bucket = 1;
-    WARNA
-        AGAR (score >= 70)
-            bucket = 2;
-        WARNA
-            bucket = 3;
-        KHATAM
-    KHATAM
-
-    CHUNO (bucket)
-        HALAT 1:
-            WAPAS 'A';
-        HALAT 2:
-            WAPAS 'B';
-        BAQI:
-            WAPAS 'C';
-    KHATAM
-KHATAM
 
 SHURU
 
-    RAKHO INT student = 1;
-    RAKHO INT base_score = 72;
-    RAKHO INT attendance = 80;
+// =============================================
+// BAYAN COMPILER - ADVANCED STRESS TEST
+// =============================================
 
-    JABTAK (student <= 3)
-        RAKHO INT final_score = base_score + compute_bonus(attendance);
-        RAKHO CHAR grade = assign_grade(final_score);
+// 1. EDGE CASES: VARIABLES
 
-        DIKHAO student;
-        DIKHAO final_score;
-        DIKHAO grade;
+DIKHAO "=== VARIABLE EDGE CASES ===";
 
-        base_score += 10;
-        attendance += 10;
-        student += 1;
-    KHATAM
+RAKHO INT zero = 0;
+RAKHO INT negative = -100;
+RAKHO INT positive = 999999;
+RAKHO FLOAT tiny = 0.001;
+RAKHO FLOAT decimal = 123.456;
+RAKHO STRING empty = "";
+RAKHO STRING message = "BAYAN COMPILER";
+RAKHO CHAR letter = 'Z';
+RAKHO BOOL flag = FALSE;
+
+DIKHAO zero;
+DIKHAO negative;
+DIKHAO positive;
+DIKHAO tiny;
+DIKHAO decimal;
+DIKHAO empty;
+DIKHAO message;
+DIKHAO letter;
+DIKHAO flag;
+
+
+// 2. NESTED CONDITIONS
+
+DIKHAO "=== NESTED CONDITIONS ===";
+
+RAKHO INT marks = 85;
+
+AGAR (marks >= 90) {
+    DIKHAO "Grade A";
+} WARNA {
+    AGAR (marks >= 80) {
+        DIKHAO "Grade B";
+    } WARNA {
+        AGAR (marks >= 70) {
+            DIKHAO "Grade C";
+        } WARNA {
+            DIKHAO "Fail";
+        }
+    }
+}
+
+
+// 3. NESTED LOOPS + BREAK
+
+DIKHAO "=== NESTED LOOPS AND BREAK ===";
+
+RAKHO INT outer = 1;
+
+JABTAK (outer <= 5) {
+
+    RAKHO INT inner = 1;
+
+    JABTAK (inner <= 5) {
+
+        AGAR (inner == 3) {
+            BREAK;
+        }
+
+        DIKHAO inner;
+
+        inner += 1;
+    }
+
+    outer += 1;
+}
+
+
+// 4. BREAK EDGE CASE
+
+DIKHAO "=== BREAK EDGE CASE ===";
+
+RAKHO INT counter = 0;
+
+JABTAK (counter < 10) {
+
+    counter += 1;
+
+    AGAR (counter == 5) {
+        BREAK;
+    }
+
+    DIKHAO counter;
+}
+
+DIKHAO counter;
+
+
+// 5. COMPLICATED ARITHMETIC
+
+DIKHAO "=== ARITHMETIC STRESS ===";
+
+RAKHO INT p = 100;
+RAKHO INT q = 25;
+
+DIKHAO p + q * 2;
+DIKHAO (p + q) * 2;
+DIKHAO p - q / 5;
+DIKHAO p % q;
+
+RAKHO INT calculation = (10 + 20) * (30 - 5) / 5;
+
+DIKHAO calculation;
+
+
+// 6. FUNCTIONS INSIDE FUNCTIONS
+
+DIKHAO "=== NESTED FUNCTION TEST ===";
+
+KAAM INT square(INT n) {
+    WAPAS n * n;
+}
+
+KAAM INT sumOfSquares(INT a, INT b) {
+
+    KAAM INT add(INT x, INT y) {
+        WAPAS x + y;
+    }
+
+    WAPAS add(square(a), square(b));
+}
+
+RAKHO INT nestedResult = sumOfSquares(3, 4);
+
+DIKHAO nestedResult;
+
+
+// 7. RECURSION
+
+DIKHAO "=== RECURSION STRESS ===";
+
+KAAM INT factorial(INT n) {
+
+    AGAR (n <= 1) {
+        WAPAS 1;
+    }
+
+    WAPAS n * factorial(n - 1);
+}
+
+KAAM INT fibonacci(INT n) {
+
+    AGAR (n <= 1) {
+        WAPAS n;
+    }
+
+    WAPAS fibonacci(n - 1) + fibonacci(n - 2);
+}
+
+DIKHAO factorial(0);
+DIKHAO factorial(1);
+DIKHAO factorial(6);
+
+DIKHAO fibonacci(0);
+DIKHAO fibonacci(1);
+DIKHAO fibonacci(8);
+
+
+// 8. FUNCTIONS CALLING FUNCTIONS
+
+DIKHAO "=== FUNCTION CHAIN ===";
+
+KAAM INT doubleValue(INT n) {
+    WAPAS n * 2;
+}
+
+KAAM INT tripleValue(INT n) {
+    WAPAS n * 3;
+}
+
+KAAM INT calculate(INT n) {
+    WAPAS doubleValue(tripleValue(n));
+}
+
+DIKHAO calculate(5);
+
+
+// 9. LOGICAL OPERATORS
+
+DIKHAO "=== LOGICAL EDGE CASES ===";
+
+RAKHO BOOL first = TRUE;
+RAKHO BOOL second = FALSE;
+
+AGAR (first AND second) {
+    DIKHAO "AND TRUE";
+} WARNA {
+    DIKHAO "AND FALSE";
+}
+
+AGAR (first OR second) {
+    DIKHAO "OR TRUE";
+}
+
+AGAR (zero == 0 AND negative < 0) {
+    DIKHAO "Combined condition passed";
+}
+
+
+// 10. COMPOUND ASSIGNMENT
+
+DIKHAO "=== COMPOUND OPERATORS ===";
+
+RAKHO INT value = 10;
+
+value += 5;
+value -= 3;
+value *= 2;
+value /= 4;
+value %= 3;
+
+DIKHAO value;
+
+
+// 11. SWITCH CASE EDGE CASE
+
+DIKHAO "=== SWITCH TEST ===";
+
+RAKHO INT option = 99;
+
+CHUNO (option) {
+
+    HALAT 1:
+        DIKHAO "Option One";
+
+    HALAT 2:
+        DIKHAO "Option Two";
+
+    HALAT 3:
+        DIKHAO "Option Three";
+
+    BAQI:
+        DIKHAO "Default Case";
+}
+
+
+// 12. LOOP WITH FUNCTION CALLS
+
+DIKHAO "=== LOOP FUNCTION INTEGRATION ===";
+
+KAAM INT cube(INT n) {
+    WAPAS n * n * n;
+}
+
+RAKHO INT index = 1;
+RAKHO INT cubeTotal = 0;
+
+JABTAK (index <= 5) {
+
+    cubeTotal += cube(index);
+
+    index += 1;
+}
+
+DIKHAO cubeTotal;
+
+
+// 13. OPTIMIZATION STRESS TEST
+
+DIKHAO "=== OPTIMIZATION TEST ===";
+
+RAKHO INT constantA = 10;
+RAKHO INT constantB = 20;
+
+RAKHO INT constantC = 10 + 20;
+
+RAKHO INT redundant = constantA + constantB;
+
+RAKHO INT finalValue = constantC + redundant;
+
+DIKHAO finalValue;
+
+RAKHO INT unusedVariable = 500;
+
+
+// 14. ZERO AND NEGATIVE EDGE CASES
+
+DIKHAO "=== BOUNDARY CONDITIONS ===";
+
+RAKHO INT boundary = 0;
+
+AGAR (boundary == 0) {
+    DIKHAO "Zero detected";
+}
+
+AGAR (boundary != 1) {
+    DIKHAO "Not equal detected";
+}
+
+JABTAK (boundary < 3) {
+    boundary += 1;
+}
+
+DIKHAO boundary;
+
+
+// 15. DEEP NESTING
+
+DIKHAO "=== DEEP NESTING ===";
+
+KAAM INT complexCalculation(INT n) {
+
+    AGAR (n > 0) {
+
+        KAAM INT helper(INT x) {
+
+            AGAR (x > 1) {
+                WAPAS x * helper(x - 1);
+            }
+
+            WAPAS 1;
+        }
+
+        WAPAS helper(n);
+    }
+
+    WAPAS 0;
+}
+
+DIKHAO complexCalculation(5);
+
+
+// 16. FINAL RESULT
+
+DIKHAO "=== ALL TESTS COMPLETED ===";
 
 KHATAM

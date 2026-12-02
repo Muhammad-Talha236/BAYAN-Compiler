@@ -8,8 +8,10 @@ from BAYAN.ast.nodes import (
     IdentifierNode,
     UnaryExpressionNode,
     BinaryExpressionNode,
+    CastNode,
     IfNode,
     WhileNode,
+    BreakNode,
     ParameterNode,
     FunctionNode,
     ReturnNode,
@@ -20,7 +22,7 @@ from BAYAN.ast.nodes import (
 
 
 class ParserError(Exception):
-    """Raised when the token sequence violates ZUBAAN grammar."""
+    """Raised when the token sequence violates BAYAN grammar."""
     pass
 
 
@@ -182,8 +184,14 @@ class Parser:
         if self.match("KEYWORD", "JABTAK"):
             return self.parse_while_statement()
 
+        if self.match("KEYWORD", "BREAK"):
+            return self.parse_break_statement()
+
         if self.match("KEYWORD", "CHUNO"):
             return self.parse_switch_statement()
+
+        if self.match("KEYWORD", "KAAM"):
+            return self.parse_function_declaration()
 
         if self.match("KEYWORD", "WAPAS"):
             return self.parse_return_statement()
@@ -286,6 +294,30 @@ class Parser:
         return PrintNode(expression)
 
     # ==========================================
+    # BLOCK HELPER ({ ... })
+    # ==========================================
+
+    def _parse_block(self, context="block"):
+
+        self.consume("DELIMITER", "{")
+
+        statements = []
+
+        while not self.match("DELIMITER", "}"):
+            if self.match("EOF"):
+                token = self.current_token
+                raise ParserError(
+                    f"Unexpected end of file inside {context}. "
+                    f"Expected '}}' at line {token.line}, column {token.column}"
+                )
+
+            statements.append(self.parse_statement())
+
+        self.consume("DELIMITER", "}")
+
+        return statements
+
+    # ==========================================
     # CONDITIONAL (AGAR / WARNA)
     # ==========================================
 
@@ -298,43 +330,13 @@ class Parser:
 
         self.consume("DELIMITER", ")")
 
-        then_branch = []
-
-        while (
-            not self.match("KEYWORD", "WARNA")
-            and not self.match("KEYWORD", "KHATAM")
-        ):
-            if self.match("EOF"):
-                token = self.current_token
-
-                raise ParserError(
-                    f"Unexpected end of file inside AGAR block. "
-                    f"Expected KHATAM at line {token.line}, "
-                    f"column {token.column}"
-                )
-
-            then_branch.append(self.parse_statement())
+        then_branch = self._parse_block("AGAR block")
 
         else_branch = None
 
         if self.match("KEYWORD", "WARNA"):
             self.consume("KEYWORD", "WARNA")
-
-            else_branch = []
-
-            while not self.match("KEYWORD", "KHATAM"):
-                if self.match("EOF"):
-                    token = self.current_token
-
-                    raise ParserError(
-                        f"Unexpected end of file inside WARNA block. "
-                        f"Expected KHATAM at line {token.line}, "
-                        f"column {token.column}"
-                    )
-
-                else_branch.append(self.parse_statement())
-
-        self.consume("KEYWORD", "KHATAM")
+            else_branch = self._parse_block("WARNA block")
 
         return IfNode(
             condition=condition,
@@ -355,26 +357,18 @@ class Parser:
 
         self.consume("DELIMITER", ")")
 
-        body = []
-
-        while not self.match("KEYWORD", "KHATAM"):
-            if self.match("EOF"):
-                token = self.current_token
-
-                raise ParserError(
-                    f"Unexpected end of file inside JABTAK block. "
-                    f"Expected KHATAM at line {token.line}, "
-                    f"column {token.column}"
-                )
-
-            body.append(self.parse_statement())
-
-        self.consume("KEYWORD", "KHATAM")
+        body = self._parse_block("JABTAK block")
 
         return WhileNode(
             condition=condition,
             body=body,
         )
+
+    def parse_break_statement(self):
+
+        self.consume("KEYWORD", "BREAK")
+        self.consume("DELIMITER", ";")
+        return BreakNode()
 
     # ==========================================
     # SELECTION (CHUNO / HALAT / BAQI)
@@ -388,16 +382,17 @@ class Parser:
         expression = self.parse_expression()
 
         self.consume("DELIMITER", ")")
+        self.consume("DELIMITER", "{")
 
         cases = []
         default_body = None
 
-        while not self.match("KEYWORD", "KHATAM"):
+        while not self.match("DELIMITER", "}"):
             if self.match("EOF"):
                 token = self.current_token
                 raise ParserError(
                     f"Unexpected end of file inside CHUNO block. "
-                    f"Expected KHATAM at line {token.line}, column {token.column}"
+                    f"Expected '}}' at line {token.line}, column {token.column}"
                 )
 
             if self.match("KEYWORD", "HALAT"):
@@ -431,11 +426,11 @@ class Parser:
             else:
                 token = self.current_token
                 raise ParserError(
-                    f"Expected HALAT, BAQI, or KHATAM inside CHUNO block, "
+                    f"Expected HALAT, BAQI, or '}}' inside CHUNO block, "
                     f"but got '{token.value}' at line {token.line}, column {token.column}"
                 )
 
-        self.consume("KEYWORD", "KHATAM")
+        self.consume("DELIMITER", "}")
 
         return SwitchNode(
             expression=expression,
@@ -448,13 +443,13 @@ class Parser:
         while (
             not self.match("KEYWORD", "HALAT")
             and not self.match("KEYWORD", "BAQI")
-            and not self.match("KEYWORD", "KHATAM")
+            and not self.match("DELIMITER", "}")
         ):
             if self.match("EOF"):
                 token = self.current_token
                 raise ParserError(
                     f"Unexpected end of file inside CHUNO case. "
-                    f"Expected KHATAM at line {token.line}, column {token.column}"
+                    f"Expected '}}' at line {token.line}, column {token.column}"
                 )
             body.append(self.parse_statement())
         return body
@@ -548,17 +543,7 @@ class Parser:
 
         self.consume("DELIMITER", ")")
 
-        body = []
-        while not self.match("KEYWORD", "KHATAM"):
-            if self.match("EOF"):
-                token = self.current_token
-                raise ParserError(
-                    f"Unexpected end of file inside KAAM '{name_token.value}'. "
-                    f"Expected KHATAM at line {token.line}, column {token.column}"
-                )
-            body.append(self.parse_statement())
-
-        self.consume("KEYWORD", "KHATAM")
+        body = self._parse_block(f"KAAM '{name_token.value}'")
 
         return FunctionNode(
             return_type=return_type_token.value,
@@ -733,6 +718,24 @@ class Parser:
             return LiteralNode(
                 value=(token.value == "TRUE"),
                 literal_type="BOOL"
+            )
+
+        # Explicit type cast: INT(expr), FLOAT(expr), etc.
+        if (
+            token.type == "KEYWORD"
+            and token.value in self.DATA_TYPES
+            and self.position + 1 < len(self.tokens)
+            and self.tokens[self.position + 1].type == "DELIMITER"
+            and self.tokens[self.position + 1].value == "("
+        ):
+            target_type = token.value
+            self.advance()
+            self.consume("DELIMITER", "(")
+            expression = self.parse_expression()
+            self.consume("DELIMITER", ")")
+            return CastNode(
+                target_type=target_type,
+                expression=expression,
             )
 
         # Variable reference or function call

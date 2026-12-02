@@ -1,4 +1,4 @@
-"""Strength reduction for ZUBAAN three-address-code instructions."""
+"""Strength reduction for BAYAN three-address-code instructions."""
 
 import ast
 
@@ -54,7 +54,7 @@ class StrengthReduction:
                 return f"{node.right.id} + {node.right.id}"
 
         # x / 2 -> x * 0.5, x / 4 -> x * 0.25, x / 8 -> x * 0.125
-        # (exact IEEE-754 reciprocals; '/' in ZUBAAN always yields FLOAT)
+        # (exact IEEE-754 reciprocals; '/' in BAYAN always yields FLOAT)
         if isinstance(node.op, ast.Div) and self._is_var(node.left):
             reciprocal = self._exact_reciprocal(node.right)
             if reciprocal is not None:

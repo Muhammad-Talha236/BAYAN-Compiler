@@ -1,4 +1,4 @@
-"""Common subexpression elimination for ZUBAAN three-address code."""
+"""Common subexpression elimination for BAYAN three-address code."""
 
 from .ir_utils import (
     parse_assignment, parse_declaration, parse_print,

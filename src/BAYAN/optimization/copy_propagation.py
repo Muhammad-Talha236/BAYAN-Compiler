@@ -1,7 +1,7 @@
-"""Copy propagation for ZUBAAN three-address-code instructions."""
+"""Copy propagation for BAYAN three-address-code instructions."""
 
 from .ir_utils import (
-    parse_assignment, parse_declaration, parse_print,
+    parse_assignment, parse_declaration, parse_func, parse_print,
     parse_if_false_goto, parse_param, parse_return, is_control_flow,
     is_identifier, substitute_names
 )
@@ -10,6 +10,7 @@ from .ir_utils import (
 class CopyPropagation:
     def optimize(self, instructions):
         copies = {}
+        declared_types = {}
         optimized = []
 
         def resolve(name):
@@ -34,7 +35,8 @@ class CopyPropagation:
 
             declaration = parse_declaration(instruction)
             if declaration:
-                _, name = declaration
+                var_type, name = declaration
+                declared_types[name] = var_type
                 invalidate(name)
                 optimized.append(instruction)
                 continue
@@ -74,6 +76,11 @@ class CopyPropagation:
 
             if is_control_flow(instruction):
                 copies.clear()
+                func = parse_func(instruction)
+                if func is not None:
+                    _, params = func
+                    for param_name, param_type in params:
+                        declared_types[param_name] = param_type
                 optimized.append(instruction)
                 continue
 
@@ -90,6 +97,13 @@ class CopyPropagation:
             optimized.append(f"{target} = {expression}")
 
             if is_identifier(expression) and expression != target:
-                copies[target] = resolve(expression)
+                resolved_source = resolve(expression)
+                target_type = declared_types.get(target)
+                source_type = declared_types.get(resolved_source)
+                if (
+                    target_type not in ("INT", "FLOAT")
+                    or source_type == target_type
+                ):
+                    copies[target] = resolved_source
 
         return optimized

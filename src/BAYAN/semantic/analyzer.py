@@ -8,8 +8,10 @@ from BAYAN.ast.nodes import (
     IdentifierNode,
     UnaryExpressionNode,
     BinaryExpressionNode,
+    CastNode,
     IfNode,
     WhileNode,
+    BreakNode,
     FunctionNode,
     ReturnNode,
     FunctionCallNode,
@@ -20,7 +22,7 @@ from BAYAN.semantic.symbol_table import SymbolTable
 
 
 class SemanticError(Exception):
-    """Raised when ZUBAAN code violates semantic rules."""
+    """Raised when BAYAN code violates semantic rules."""
     pass
 
 
@@ -36,7 +38,7 @@ class SemanticAnalyzer:
         "BOOL",
     }
 
-    # AST literal types mapped to ZUBAAN data types.
+    # AST literal types mapped to BAYAN data types.
     LITERAL_TYPE_MAP = {
         "INTEGER": "INT",
         "INT": "INT",
@@ -56,8 +58,11 @@ class SemanticAnalyzer:
 
     def __init__(self):
         self.symbol_table = SymbolTable()
+        self.global_symbol_table = self.symbol_table
         self.functions = {}
+        self.function_scopes = [self.functions]
         self.current_return_type = None
+        self.loop_depth = 0
 
     # ==========================================
     # PROGRAM ANALYSIS
@@ -70,8 +75,11 @@ class SemanticAnalyzer:
                 "Expected a ProgramNode."
             )
 
+        self.global_symbol_table = self.symbol_table
         self.functions = {}
+        self.function_scopes = [self.functions]
         self.current_return_type = None
+        self.loop_depth = 0
 
         # Register all function signatures first (supports recursion & mutual calls).
         for fn in program.functions:
@@ -89,7 +97,8 @@ class SemanticAnalyzer:
 
     def register_function(self, fn):
 
-        if fn.name in self.functions:
+        current_scope = self.function_scopes[-1]
+        if fn.name in current_scope:
             raise SemanticError(
                 f"Duplicate function declaration: '{fn.name}' is already declared."
             )
@@ -111,14 +120,25 @@ class SemanticAnalyzer:
                 )
             seen_params.add(param.name)
 
-        self.functions[fn.name] = fn
+        current_scope[fn.name] = fn
+
+    def lookup_function(self, name):
+
+        for scope in reversed(self.function_scopes):
+            if name in scope:
+                return scope[name]
+        return None
 
     def analyze_function(self, fn):
 
-        global_scope = self.symbol_table
-        local_scope = SymbolTable(parent=global_scope)
+        prev_scope = self.symbol_table
+        prev_return_type = self.current_return_type
+        local_scope = SymbolTable(parent=self.global_symbol_table)
+        prev_loop_depth = self.loop_depth
         self.symbol_table = local_scope
         self.current_return_type = fn.return_type
+        self.loop_depth = 0
+        self.function_scopes.append({})
 
         try:
             for param in fn.params:
@@ -134,8 +154,10 @@ class SemanticAnalyzer:
                     f"must return a value on all paths."
                 )
         finally:
-            self.symbol_table = global_scope
-            self.current_return_type = None
+            self.function_scopes.pop()
+            self.symbol_table = prev_scope
+            self.current_return_type = prev_return_type
+            self.loop_depth = prev_loop_depth
 
     def _has_guaranteed_return(self, statements):
 
@@ -179,11 +201,18 @@ class SemanticAnalyzer:
         elif isinstance(statement, WhileNode):
             self.analyze_while(statement)
 
+        elif isinstance(statement, BreakNode):
+            self.analyze_break(statement)
+
         elif isinstance(statement, SwitchNode):
             self.analyze_switch(statement)
 
         elif isinstance(statement, ReturnNode):
             self.analyze_return(statement)
+
+        elif isinstance(statement, FunctionNode):
+            self.register_function(statement)
+            self.analyze_function(statement)
 
         elif isinstance(statement, FunctionCallNode):
             self.analyze_function_call(statement)
@@ -308,12 +337,23 @@ class SemanticAnalyzer:
             for name, sym in self.symbol_table.get_all_symbols().items()
         }
 
-        for statement in node.body:
-            self.analyze_statement(statement)
+        self.loop_depth += 1
+        try:
+            for statement in node.body:
+                self.analyze_statement(statement)
+        finally:
+            self.loop_depth -= 1
 
         # A loop may execute 0 times; restore pre-loop initialization state.
         for name, was_init in pre_init.items():
             self.symbol_table.lookup(name).initialized = was_init
+
+    def analyze_break(self, node):
+
+        if self.loop_depth <= 0:
+            raise SemanticError(
+                "BREAK statement can only be used inside a loop."
+            )
 
     # ==========================================
     # SELECTION ANALYSIS (CHUNO / HALAT / BAQI)
@@ -421,7 +461,7 @@ class SemanticAnalyzer:
 
     def analyze_function_call(self, node):
 
-        fn = self.functions.get(node.name)
+        fn = self.lookup_function(node.name)
         if fn is None:
             raise SemanticError(
                 f"Undefined function '{node.name}'."
@@ -524,8 +564,11 @@ class SemanticAnalyzer:
         variable_name
     ):
 
-        # INT can be promoted to FLOAT.
-        if target_type == "FLOAT" and source_type == "INT":
+        # Numeric types convert implicitly: INT -> FLOAT (widening), FLOAT -> INT (truncation).
+        if (
+            target_type in self.NUMERIC_TYPES
+            and source_type in self.NUMERIC_TYPES
+        ):
             return
 
         if target_type != source_type:
@@ -624,6 +667,26 @@ class SemanticAnalyzer:
                 expression.operator,
                 right_type
             )
+
+        # Explicit type cast
+        if isinstance(expression, CastNode):
+
+            source_type = self.infer_expression_type(
+                expression.expression
+            )
+
+            if expression.target_type not in self.NUMERIC_TYPES:
+                raise SemanticError(
+                    f"Unsupported cast target type '{expression.target_type}'. "
+                    f"Only INT and FLOAT casts are supported."
+                )
+
+            if source_type not in self.NUMERIC_TYPES:
+                raise SemanticError(
+                    f"Cannot cast {source_type} to {expression.target_type}."
+                )
+
+            return expression.target_type
 
         # Function call expression
         if isinstance(expression, FunctionCallNode):

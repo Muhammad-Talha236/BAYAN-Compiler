@@ -8,8 +8,11 @@ from BAYAN.ast.nodes import (
     IdentifierNode,
     UnaryExpressionNode,
     BinaryExpressionNode,
+    CastNode,
     IfNode,
     WhileNode,
+    BreakNode,
+    FunctionNode,
     ReturnNode,
     FunctionCallNode,
     SwitchNode,
@@ -28,6 +31,11 @@ class IntermediateCodeGenerator:
         self.instructions = []
         self.temp_counter = 0
         self.label_counter = 0
+        self.loop_end_labels = []
+        self.function_scopes = [{}]
+        self.nested_function_counter = 0
+        self.deferred_functions = []
+        self.current_return_type = None
 
     # ==========================================
     # TEMPORARY VARIABLE & LABEL GENERATION
@@ -60,12 +68,26 @@ class IntermediateCodeGenerator:
         self.instructions = []
         self.temp_counter = 0
         self.label_counter = 0
+        self.loop_end_labels = []
+        self.function_scopes = [{fn.name: fn.name for fn in program.functions}]
+        self.nested_function_counter = 0
+        self.deferred_functions = []
+        self.current_return_type = None
 
         for statement in program.statements:
             self.generate_statement(statement)
 
         for fn in program.functions:
-            self.generate_function(fn)
+            self.generate_function(fn, tac_name=fn.name)
+
+        while self.deferred_functions:
+            fn, tac_name, scope_snapshot = self.deferred_functions.pop(0)
+            prev_scopes = self.function_scopes
+            self.function_scopes = scope_snapshot
+            try:
+                self.generate_function(fn, tac_name=tac_name)
+            finally:
+                self.function_scopes = prev_scopes
 
         return self.instructions
 
@@ -90,11 +112,17 @@ class IntermediateCodeGenerator:
         elif isinstance(statement, WhileNode):
             self.generate_while(statement)
 
+        elif isinstance(statement, BreakNode):
+            self.generate_break(statement)
+
         elif isinstance(statement, SwitchNode):
             self.generate_switch(statement)
 
         elif isinstance(statement, ReturnNode):
             self.generate_return(statement)
+
+        elif isinstance(statement, FunctionNode):
+            self.register_nested_function(statement)
 
         elif isinstance(statement, FunctionCallNode):
             self.generate_call_statement(statement)
@@ -265,14 +293,29 @@ class IntermediateCodeGenerator:
             f"IF_FALSE {condition} GOTO {end_label}"
         )
 
-        for statement in node.body:
-            self.generate_statement(statement)
+        self.loop_end_labels.append(end_label)
+        try:
+            for statement in node.body:
+                self.generate_statement(statement)
+        finally:
+            self.loop_end_labels.pop()
 
         self.instructions.append(
             f"GOTO {start_label}"
         )
         self.instructions.append(
             f"LABEL {end_label}"
+        )
+
+    def generate_break(self, node):
+
+        if not self.loop_end_labels:
+            raise IntermediateCodeError(
+                "BREAK statement used outside of a loop."
+            )
+
+        self.instructions.append(
+            f"GOTO {self.loop_end_labels[-1]}"
         )
 
     # ==========================================
@@ -316,19 +359,42 @@ class IntermediateCodeGenerator:
     # FUNCTIONS (KAAM / WAPAS)
     # ==========================================
 
-    def generate_function(self, fn):
+    def resolve_function_name(self, name):
 
+        for scope in reversed(self.function_scopes):
+            if name in scope:
+                return scope[name]
+        return name
+
+    def register_nested_function(self, fn):
+
+        self.nested_function_counter += 1
+        tac_name = f"__nested_{fn.name}_{self.nested_function_counter}"
+        self.function_scopes[-1][fn.name] = tac_name
+        scope_snapshot = [dict(scope) for scope in self.function_scopes]
+        self.deferred_functions.append((fn, tac_name, scope_snapshot))
+
+    def generate_function(self, fn, tac_name=None):
+
+        fn_label = tac_name or fn.name
         params_str = " ".join(
             f"{param.name}:{param.var_type}"
             for param in fn.params
         )
-        header = f"FUNC {fn.name} {params_str}".strip()
+        header = f"FUNC {fn_label} {params_str}".strip()
         self.instructions.append(header)
 
-        for statement in fn.body:
-            self.generate_statement(statement)
+        prev_return_type = self.current_return_type
+        self.current_return_type = fn.return_type
+        self.function_scopes.append({})
+        try:
+            for statement in fn.body:
+                self.generate_statement(statement)
+        finally:
+            self.function_scopes.pop()
+            self.current_return_type = prev_return_type
 
-        self.instructions.append(f"END_FUNC {fn.name}")
+        self.instructions.append(f"END_FUNC {fn_label}")
 
     def generate_return(self, node):
 
@@ -337,6 +403,12 @@ class IntermediateCodeGenerator:
             return
 
         value = self.generate_expression(node.expression)
+        if self.current_return_type in ("INT", "FLOAT"):
+            temp = self.new_temp()
+            self.instructions.append(
+                f"{temp} = {self.current_return_type}({value})"
+            )
+            value = temp
         self.instructions.append(f"RETURN {value}")
 
     def generate_call_statement(self, node):
@@ -348,8 +420,9 @@ class IntermediateCodeGenerator:
         for val in arg_values:
             self.instructions.append(f"PARAM {val}")
 
+        target_name = self.resolve_function_name(node.name)
         self.instructions.append(
-            f"CALL {node.name} {len(arg_values)}"
+            f"CALL {target_name} {len(arg_values)}"
         )
 
     # ==========================================
@@ -405,6 +478,16 @@ class IntermediateCodeGenerator:
 
             return temp
 
+        # Explicit type cast
+        if isinstance(expression, CastNode):
+
+            value = self.generate_expression(expression.expression)
+            temp = self.new_temp()
+            self.instructions.append(
+                f"{temp} = {expression.target_type}({value})"
+            )
+            return temp
+
         # Function call expression
         if isinstance(expression, FunctionCallNode):
 
@@ -416,8 +499,9 @@ class IntermediateCodeGenerator:
                 self.instructions.append(f"PARAM {val}")
 
             temp = self.new_temp()
+            target_name = self.resolve_function_name(expression.name)
             self.instructions.append(
-                f"{temp} = CALL {expression.name} {len(arg_values)}"
+                f"{temp} = CALL {target_name} {len(arg_values)}"
             )
             return temp
 

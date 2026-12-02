@@ -1,7 +1,7 @@
-"""Constant propagation for ZUBAAN three-address-code instructions."""
+"""Constant propagation for BAYAN three-address-code instructions."""
 
 from .ir_utils import (
-    parse_assignment, parse_declaration, parse_print,
+    parse_assignment, parse_declaration, parse_func, parse_print,
     parse_if_false_goto, parse_param, parse_return, is_control_flow,
     is_literal, substitute_names
 )
@@ -10,6 +10,7 @@ from .ir_utils import (
 class ConstantPropagation:
     def optimize(self, instructions):
         constants = {}
+        declared_types = {}
         optimized = []
 
         for original in instructions:
@@ -17,7 +18,8 @@ class ConstantPropagation:
 
             declaration = parse_declaration(instruction)
             if declaration:
-                _, name = declaration
+                var_type, name = declaration
+                declared_types[name] = var_type
                 constants.pop(name, None)
                 optimized.append(instruction)
                 continue
@@ -52,6 +54,11 @@ class ConstantPropagation:
 
             if is_control_flow(instruction):
                 constants.clear()
+                func = parse_func(instruction)
+                if func is not None:
+                    _, params = func
+                    for param_name, param_type in params:
+                        declared_types[param_name] = param_type
                 optimized.append(instruction)
                 continue
 
@@ -70,6 +77,19 @@ class ConstantPropagation:
             # Record only direct constant assignments. Expressions are left
             # for Constant Folding, keeping the passes independent.
             if is_literal(expression):
-                constants[target] = expression
+                propagated_value = expression
+                target_type = declared_types.get(target)
+                compact = expression.replace(" ", "")
+                if (
+                    target_type == "FLOAT"
+                    and compact.lstrip("+-").isdigit()
+                ):
+                    propagated_value = str(float(compact))
+                elif target_type == "INT" and not compact.lstrip("+-").isdigit():
+                    try:
+                        propagated_value = str(int(float(compact)))
+                    except ValueError:
+                        pass
+                constants[target] = propagated_value
 
         return optimized

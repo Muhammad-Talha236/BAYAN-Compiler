@@ -1,4 +1,4 @@
-"""Shared helpers for ZUBAAN's current three-address-code format."""
+"""Shared helpers for BAYAN's current three-address-code format."""
 
 import ast
 import re
@@ -150,12 +150,12 @@ def expression_names(expression):
         for token in _TOKEN.findall(expression):
             if token.startswith('"') or token.startswith("'"):
                 continue
-            if token not in ("TRUE", "FALSE", "AND", "OR", "NOT"):
+            if token not in ("TRUE", "FALSE", "AND", "OR", "NOT", "INT", "FLOAT"):
                 names.add(token)
         return names
     names = set()
     for node in ast.walk(root):
-        if isinstance(node, ast.Name) and node.id not in ("TRUE", "FALSE"):
+        if isinstance(node, ast.Name) and node.id not in ("TRUE", "FALSE", "INT", "FLOAT"):
             names.add(node.id)
     return names
 

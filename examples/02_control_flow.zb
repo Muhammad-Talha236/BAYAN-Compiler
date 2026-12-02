@@ -2,24 +2,24 @@ SHURU
 
     RAKHO INT counter = 1;
 
-    JABTAK (counter <= 4)
-        AGAR (counter % 2 == 0)
-            AGAR (counter == 4)
+    JABTAK (counter <= 4) {
+        AGAR (counter % 2 == 0) {
+            AGAR (counter == 4) {
                 DIKHAO 400;
-            WARNA
+            } WARNA {
                 DIKHAO 200;
-            KHATAM
-        WARNA
-            CHUNO (counter)
+            }
+        } WARNA {
+            CHUNO (counter) {
                 HALAT 1:
                     DIKHAO 10;
                 HALAT 3:
                     DIKHAO 30;
                 BAQI:
                     DIKHAO 0;
-            KHATAM
-        KHATAM
+            }
+        }
         counter += 1;
-    KHATAM
+    }
 
 KHATAM

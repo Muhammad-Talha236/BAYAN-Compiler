@@ -1,4 +1,4 @@
-"""Stack-based bytecode generator for ZUBAAN three-address code."""
+"""Stack-based bytecode generator for BAYAN three-address code."""
 
 from dataclasses import dataclass
 from typing import Any
@@ -20,7 +20,7 @@ from BAYAN.optimization.ir_utils import (
 
 
 class CodeGenError(Exception):
-    """Raised when TAC cannot be lowered to ZUBAAN bytecode."""
+    """Raised when TAC cannot be lowered to BAYAN bytecode."""
     pass
 
 
@@ -159,6 +159,21 @@ class _ExpressionEmitter:
             self.instructions.append(Instruction("PUSH_CONST", token.value == "TRUE"))
             return
 
+        if token.type == "KEYWORD" and token.value in ("INT", "FLOAT"):
+            target_type = token.value
+            self.advance()
+            if self.current.type != "DELIMITER" or self.current.value != "(":
+                raise CodeGenError(f"Expected '(' after '{target_type}'.")
+            self.advance()
+            self.parse_expression(1)
+            if self.current.type != "DELIMITER" or self.current.value != ")":
+                raise CodeGenError(f"Expected ')' after {target_type} cast expression.")
+            self.advance()
+            self.instructions.append(
+                Instruction("CAST_INT" if target_type == "INT" else "CAST_FLOAT")
+            )
+            return
+
         if token.type == "IDENTIFIER":
             self.advance()
             self.instructions.append(Instruction("LOAD", token.value))
@@ -178,7 +193,7 @@ class _ExpressionEmitter:
 
 
 class BytecodeGenerator:
-    """Translates ZUBAAN three-address code into stack-based bytecode."""
+    """Translates BAYAN three-address code into stack-based bytecode."""
 
     def generate(self, tac_instructions):
         bytecode = []

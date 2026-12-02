@@ -1,4 +1,4 @@
-"""Static TAC comparison and optimization metrics for ZUBAAN."""
+"""Static TAC comparison and optimization metrics for BAYAN."""
 
 from dataclasses import dataclass, field
 from typing import Dict

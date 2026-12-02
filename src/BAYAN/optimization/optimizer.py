@@ -1,4 +1,4 @@
-"""Optimization pipeline for ZUBAAN intermediate code."""
+"""Optimization pipeline for BAYAN intermediate code."""
 
 from .algebraic_simplification import AlgebraicSimplification
 from .constant_propagation import ConstantPropagation

@@ -2,7 +2,7 @@
 from .tokens import Token
 
 
-# ZUBAAN reserved keywords
+# BAYAN reserved keywords
 KEYWORDS = {
     "SHURU",
     "KHATAM",
@@ -20,6 +20,7 @@ KEYWORDS = {
     "PARHO",
     "DIKHAO",
     "ROKO",
+    "BREAK",
     "JARI",
 
     # Data types

@@ -1,18 +1,18 @@
-KAAM INT add(INT a, INT b)
+KAAM INT add(INT a, INT b) {
     WAPAS a + b;
-KHATAM
+}
 
-KAAM INT factorial(INT n)
-    AGAR (n <= 1)
+KAAM INT factorial(INT n) {
+    AGAR (n <= 1) {
         WAPAS 1;
-    WARNA
+    } WARNA {
         WAPAS n * factorial(n - 1);
-    KHATAM
-KHATAM
+    }
+}
 
-KAAM VOID announce(INT value)
+KAAM VOID announce(INT value) {
     DIKHAO value;
-KHATAM
+}
 
 SHURU
 

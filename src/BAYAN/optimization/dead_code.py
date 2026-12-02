@@ -1,7 +1,7 @@
-"""Conservative dead temporary elimination for ZUBAAN three-address code."""
+"""Conservative dead temporary elimination for BAYAN three-address code."""
 
 from .ir_utils import (
-    parse_assignment, parse_declaration, parse_print,
+    parse_assignment, parse_print,
     parse_if_false_goto, parse_param, parse_return, parse_call,
     expression_names, is_temporary
 )

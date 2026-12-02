@@ -1,4 +1,4 @@
-"""Constant folding for ZUBAAN three-address-code instructions."""
+"""Constant folding for BAYAN three-address-code instructions."""
 
 import operator
 
@@ -13,7 +13,7 @@ class ConstantFoldingError(Exception):
 
 
 class _ConstantExprEvaluator:
-    """Precedence-climbing evaluator for ZUBAAN constant expressions."""
+    """Precedence-climbing evaluator for BAYAN constant expressions."""
 
     PRECEDENCE = {
         "OR": 1,
@@ -146,6 +146,25 @@ class _ConstantExprEvaluator:
         if token.type == "KEYWORD" and token.value in ("TRUE", "FALSE"):
             self.advance()
             return (token.value == "TRUE", "BOOL")
+
+        if token.type == "KEYWORD" and token.value in ("INT", "FLOAT"):
+            target_type = token.value
+            self.advance()
+            if self.current.type != "DELIMITER" or self.current.value != "(":
+                return None
+            self.advance()
+            inner = self.parse_expression(1)
+            if inner is None:
+                return None
+            if self.current.type != "DELIMITER" or self.current.value != ")":
+                return None
+            self.advance()
+            inner_val, inner_type = inner
+            if inner_type not in self.NUMERIC_TYPES:
+                return None
+            if target_type == "INT":
+                return (int(inner_val), "INT")
+            return (float(inner_val), "FLOAT")
 
         if token.type == "DELIMITER" and token.value == "(":
             self.advance()
