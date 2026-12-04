@@ -75,7 +75,7 @@ KHATAM
 ```text
 BAYAN-Compiler/
 ├── main.py                      # 7-phase compiler driver (accepts optional source path)
-├── examples/                    # Sample BAYAN (.zb) programs
+├── examples/                    # Sample BAYAN (.by) programs
 ├── src/BAYAN/
 │   ├── lexer/                   # Token & Lexer
 │   ├── ast/                     # AST dataclass nodes
@@ -95,15 +95,15 @@ BAYAN-Compiler/
 Requires **Python 3.10+** (no third-party dependencies).
 
 ```bash
-# Run default stress-test example (examples/hello.zb)
+# Run default stress-test example (examples/hello.by)
 python main.py
 
 # Run any BAYAN program
-python main.py examples/01_basic.zb
-python main.py examples/02_control_flow.zb
-python main.py examples/03_functions.zb
-python main.py examples/04_integrated_grading.zb
-python main.py examples/05_optimization_demo.zb
+python main.py examples/01_basic.by
+python main.py examples/02_control_flow.by
+python main.py examples/03_functions.by
+python main.py examples/04_integrated_grading.by
+python main.py examples/05_optimization_demo.by
 python main.py tests/comprehensive_test.by
 ```
 

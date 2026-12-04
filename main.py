@@ -39,7 +39,7 @@ def main():
         source_path = (
             Path(__file__).parent
             / "examples"
-            / "hello.zb"
+            / "hello.by"
         )
 
     if not source_path.is_file():
